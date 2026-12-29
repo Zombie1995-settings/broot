@@ -233,7 +233,19 @@ impl Launchable {
                         old_working_dir = None;
                     }
                 }
-                let exec_res = Command::new(exe)
+                let mut program = std::path::PathBuf::from(exe);
+                if let Some(home) = std::env::var_os("ZOMB_HOME") {
+                    let root = std::path::PathBuf::from(home);
+                    program = match exe.as_str() {
+                        "broot.exe" => root.join("broot.exe"),
+                        "micro.exe" => root.join("micro.exe"),
+                        "git" => root.join("git/cmd/git.exe"),
+                        "cp" => root.join("git/usr/bin/cp.exe"),
+                        "zip" => root.join("zomb-zip.exe"),
+                        _ => program,
+                    };
+                }
+                let exec_res = Command::new(program)
                     .args(args.iter())
                     .spawn()
                     .and_then(|mut p| p.wait())

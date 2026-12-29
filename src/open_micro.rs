@@ -1,7 +1,7 @@
-use std::{env, io, path::PathBuf, process::Command};
+use std::{env, io, process::Command};
 
 pub(crate) fn tmux(args: &[&str]) -> io::Result<String> {
-    let output = Command::new("tmux").args(args).output()?;
+    let output = Command::new(env::current_exe()?.with_file_name("tmux.exe")).args(args).output()?;
     if !output.status.success() {
         return Err(io::Error::other(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -21,10 +21,7 @@ pub fn open() -> io::Result<()> {
     if !std::path::Path::new(&file).is_file() || file.contains(['\r', '\n', '"']) {
         return Err(io::Error::other("Invalid file path"));
     }
-    let micro = env::var_os("LOCALAPPDATA")
-        .map(|dir| PathBuf::from(dir).join("Programs/micro/micro.exe"))
-        .filter(|path| path.is_file())
-        .unwrap_or_else(|| PathBuf::from("micro.exe"));
+    let micro = env::current_exe()?.with_file_name("micro.exe");
     let Ok(source) = env::var("TMUX_PANE") else {
         return if Command::new(micro).arg(file).status()?.success() {
             Ok(())
