@@ -292,7 +292,14 @@ impl PanelState for BrowserState {
         _screen: Screen,
         _con: &AppContext,
     ) -> Result<CmdResult, ProgramError> {
-        self.displayed_tree_mut().try_select_y(y as usize);
+        let tree = self.displayed_tree_mut();
+        if tree.try_select_y(y as usize)
+            && FileTypeCondition::TextFile.accepts_path(tree.selected_line().target())
+        {
+            return Ok(CmdResult::ExecuteSequence {
+                sequence: Sequence::new(":open_micro", None),
+            });
+        }
         Ok(CmdResult::Keep)
     }
 
@@ -305,6 +312,10 @@ impl PanelState for BrowserState {
     ) -> Result<CmdResult, ProgramError> {
         let tree = self.displayed_tree();
         if tree.selection == y as usize + tree.scroll {
+            // The first click already opened this text file.
+            if FileTypeCondition::TextFile.accepts_path(tree.selected_line().target()) {
+                return Ok(CmdResult::Keep);
+            }
             self.open_selection_stay_in_broot(screen, con, false, false)
         } else {
             // A double click always come after a simple click at
